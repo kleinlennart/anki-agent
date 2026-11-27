@@ -1,0 +1,14 @@
+{
+  "name": "anki-connect-agent",
+  "owner": {
+    "name": "kleinlennart"
+  },
+  "description": "Agent skill for creating and maintaining Anki flashcards via AnkiConnect.",
+  "plugins": [
+    {
+      "name": "anki-connect",
+      "source": "./",
+      "description": "Create, improve and organize Anki cards through the AnkiConnect add-on."
+    }
+  ]
+}
