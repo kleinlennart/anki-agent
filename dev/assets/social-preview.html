@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<!-- Source of social-preview.png (1280x640). Render with:
+     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --hide-scrollbars \
+       --window-size=1280,640 --screenshot=social-preview.png social-preview.html
+     Upload the PNG under GitHub → Settings → Social preview. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1280px; height: 640px; overflow: hidden; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    background: #f6f4ef; color: #1f2328;
+    display: grid; grid-template-columns: 1fr 470px; align-items: center; gap: 56px;
+    padding: 0 88px;
+  }
+  .name { font: 700 84px/1 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: -2px; }
+  .pitch { font-size: 38px; line-height: 1.25; font-weight: 600; margin-top: 28px; max-width: 600px; }
+  .agents { font-size: 23px; line-height: 1.5; color: #57606a; margin-top: 30px; }
+  .agents b { color: #1f2328; font-weight: 600; }
+  .stack { position: relative; height: 380px; }
+  .card {
+    position: absolute; width: 410px; background: #fff; border-radius: 18px;
+    box-shadow: 0 1px 2px rgba(0,0,0,.06), 0 12px 32px rgba(31,35,40,.12);
+    padding: 34px 36px;
+  }
+  .back { top: 0; left: 60px; transform: rotate(4deg); opacity: .55; height: 250px; }
+  .front { top: 46px; left: 0; }
+  .label { font-size: 15px; text-transform: uppercase; letter-spacing: 1.5px; color: #8c959f; }
+  .q { font-size: 40px; font-weight: 700; margin-top: 12px; }
+  .q small { font-size: 22px; font-weight: 500; color: #8c959f; }
+  hr { border: 0; border-top: 2px dashed #d8dee4; margin: 22px 0; }
+  .a { font-size: 30px; color: #0969da; font-weight: 600; }
+  .ex { font-size: 19px; color: #57606a; margin-top: 10px; font-style: italic; }
+  .check {
+    position: absolute; left: 24px; bottom: 0; background: #1f2328; color: #fff;
+    border-radius: 999px; padding: 12px 22px; font-size: 19px; font-weight: 600;
+  }
+  .check span { color: #4ac26b; margin-right: 8px; }
+</style>
+</head>
+<body>
+  <div>
+    <div class="name">anki-agent</div>
+    <div class="pitch">Anki flashcards from your coding agent, without duplicates.</div>
+    <div class="agents"><b>Claude Code</b> plugin<br>Agent skill for <b>Codex</b>, <b>Cursor</b>, <b>Gemini CLI</b></div>
+  </div>
+  <div class="stack">
+    <div class="card back"></div>
+    <div class="card front">
+      <div class="label">French · vocab</div>
+      <div class="q">le papillon <small>(m.)</small></div>
+      <hr>
+      <div class="a">the butterfly</div>
+      <div class="ex">Un papillon s'est posé sur la fleur.</div>
+    </div>
+    <div class="check"><span>✓</span>24 new cards · 3 duplicates skipped</div>
+  </div>
+</body>
+</html>

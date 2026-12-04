@@ -11,8 +11,10 @@ Only `plugins/anki-agent/` ships. Everything else is for development.
 | `dev/anki-connect/` | AnkiConnect fork (git submodule), the API reference | no |
 | `dev/tests/` | Unit tests, smoke test, test-profile seeding, example prompts | no |
 | `dev/check_api.py` | API conformance check | no |
+| `dev/assets/` | Social preview image for the GitHub repo (PNG plus its HTML source) | no |
 | `dev/release.py` | Publishes the GitHub release for the current plugin version | no |
 | `ruff.toml` | Formatter and linter config | no |
+| `CLAUDE.md` | Instructions for coding agents working on this repo | no |
 | `skills-lock.json` | Agent skills used while developing (skill-creator, grill-me-better, …) | no |
 
 The Claude Code plugin copies `plugins/anki-agent/`. The skills CLI and `gh skill` copy only `plugins/anki-agent/skills/anki-agent/`.

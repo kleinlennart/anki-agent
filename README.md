@@ -1,11 +1,11 @@
 # anki-agent
 
-An [Agent Skill](https://agentskills.io) that lets coding agents work with your Anki collection through the [AnkiConnect](https://ankiweb.net/shared/info/2055492159) add-on. It works with Claude Code, Codex, Cursor, Gemini CLI and any other agent that loads `SKILL.md` skills.
+A Claude Code plugin and [Agent Skill](https://agentskills.io) that lets your coding agent work with your Anki collection through the [AnkiConnect](https://ankiweb.net/shared/info/2055492159) add-on's API v1. It also works with Codex, Cursor, Gemini CLI and any other agent that loads `SKILL.md` skills.
 
-- **Create cards** from notes, papers, code, chats or word lists. Cards follow spaced-repetition best practice, and duplicates are caught across the whole collection. Article differences, accents and reverse-direction cards are all detected, which matters most for language learning.
-- **Design note types and layouts.** Anki renders cards as web pages, so the agent can build new HTML/CSS/JS layouts that work on desktop and mobile.
-- **Improve and maintain**: rewrite leeches (cards you keep failing), split overloaded cards, clean up tags and duplicates, tune deck options.
-- **Study insights**: workload, weak topics and gaps, summarized.
+- **No duplicate cards.** Turn notes, papers, code, chats or word lists into cards that follow spaced-repetition best practice. Before adding anything, the agent checks your whole collection. It catches reverse-direction cards and words that differ only by an article or accent, so language decks stay clean.
+- **New card layouts for desktop and mobile.** Anki renders cards as web pages, so the agent can design note types with their own HTML, CSS and JS, and preview them with you before you study with them.
+- **Fix weak cards without losing review history.** Rewrite leeches (cards you keep failing), split overloaded cards, clean up tags and duplicates, tune deck options. Anything you've already studied is backed up first and changed only after you say OK.
+- **Study insights**: workload, weak topics and gaps, summed up in a few numbers and concrete suggestions.
 
 > **Independent project.** anki-agent is not affiliated with or endorsed by AnkiConnect or Anki. It only talks to AnkiConnect's API. For problems with the add-on itself, see [AnkiConnect's issue tracker](https://github.com/FooSoft/anki-connect/issues).
 

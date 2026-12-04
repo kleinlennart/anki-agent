@@ -7,8 +7,18 @@
   "plugins": [
     {
       "name": "anki-agent",
+      "displayName": "Anki Agent",
       "source": "./plugins/anki-agent",
-      "description": "Create, improve and organize Anki cards through the AnkiConnect add-on."
+      "description": "Create, improve and organize Anki cards through the AnkiConnect add-on.",
+      "category": "learning",
+      "tags": [
+        "anki",
+        "ankiconnect",
+        "flashcards",
+        "spaced-repetition",
+        "language-learning"
+      ],
+      "homepage": "https://github.com/kleinlennart/anki-agent"
     }
   ]
 }
