@@ -11,6 +11,7 @@ Only `plugins/anki-agent/` ships. Everything else is for development.
 | `dev/anki-connect/` | AnkiConnect fork (git submodule), the API reference | no |
 | `dev/tests/` | Unit tests, smoke test, test-profile seeding, example prompts | no |
 | `dev/check_api.py` | API conformance check | no |
+| `dev/release.py` | Publishes the GitHub release for the current plugin version | no |
 | `ruff.toml` | Formatter and linter config | no |
 | `skills-lock.json` | Agent skills used while developing (skill-creator, grill-me-better, …) | no |
 
@@ -43,8 +44,10 @@ Then commit the new submodule pointer.
 
 ## Release
 
-1. Bump `version` in `plugins/anki-agent/.claude-plugin/plugin.json` (semver). Claude Code caches installs by version, so without a bump existing installs don't update.
-2. `gh skill publish --dry-run` validates the skill. Without `--dry-run` it tags a release, and `gh skill install` and `update` resolve to that release.
+Keep the plugin version, the git tag and the GitHub release in sync: Claude Code caches installs by the plugin version, and `gh skill install` and `update` resolve to the latest release.
+
+1. Bump `version` in `plugins/anki-agent/.claude-plugin/plugin.json` (semver), then commit and push.
+2. `python3 -I dev/release.py` checks that everything is committed and pushed and that the tag is new, then runs `gh skill publish --tag v<version>`. That validates the skill and creates the release with generated notes. Add `--dry-run` to validate only.
 
 ## Ideas
 
