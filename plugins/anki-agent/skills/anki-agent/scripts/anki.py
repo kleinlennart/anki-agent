@@ -7,7 +7,8 @@ Environment:
   ANKI_CONNECT_URL      default http://127.0.0.1:8765/api/v1
   ANKI_CONNECT_API_KEY  set if AnkiConnect's apiKey is configured
 
-Exit codes: 0 ok, 1 the API rejected the call (or a batch item failed), 2 usage or
+Exit codes: 0 ok, 1 the API rejected the call (or a batch item failed, or `current`
+found no card on screen), 2 usage or
 input error, 3 operation still running at timeout, 4 AnkiConnect unreachable,
 5 request refused by AnkiConnect (API key, origin, size).
 """
@@ -364,6 +365,50 @@ def cmd_find(a):
         emit({"id": note["id"], "type": note["noteType"]["name"], "tags": note["tags"], "fields": fields})
 
 
+def card_stats(card):
+    s = card["scheduling"]
+    row = {"id": card["id"], "deck": card["deck"]["name"], "template": card["templateIndex"], "queue": s["queue"]}
+    row.update(reps=s["repetitions"], lapses=s["lapses"])
+    if s["fsrsMemory"]:
+        row["difficulty"] = round(s["fsrsMemory"]["difficulty"], 1)
+    elif s["repetitions"]:
+        row["ease"] = s["sm2EasePermille"] / 1000
+    return row
+
+
+def cmd_current(a):
+    """The note on screen: the reviewer's card, else the notes selected in the browser."""
+    state = rpc("reviewer.get")
+    if state["active"] and state["card"]:
+        card = state["card"]
+        source, note_ids, cards = "reviewer", [card["noteId"]], [card]
+    else:
+        browser = rpc("browser.getSelection")
+        source, note_ids = "browser", list(dict.fromkeys(browser["selectedNoteIds"]))
+        if not note_ids:
+            fail("no card in the reviewer or browser: ask the user to open one", EXIT_API)
+        if len(note_ids) > a.limit:
+            print(f"showing {a.limit} of {len(note_ids)} selected notes (--limit)", file=sys.stderr)
+            note_ids = note_ids[: a.limit]
+        cards = None
+    notes = list(get_notes(note_ids))
+    if cards is None:  # browser: the selected cards, or every card of the selected notes
+        shown = set(note_ids)
+        card_ids = browser["selectedCardIds"] or [c for n in notes for c in n["cardIds"]]
+        cards = []
+        for start in range(0, len(card_ids), CHUNK):
+            items = rpc("cards.getMany", {"ids": card_ids[start : start + CHUNK]})["items"]
+            cards += [i["result"] for i in items if "result" in i and i["result"]["noteId"] in shown]
+    for note in notes:
+        row = {"source": source}
+        if source == "reviewer":
+            row["side"] = state["side"]
+        row.update(id=note["id"], type=note["noteType"]["name"], tags=note["tags"])
+        row["fields"] = {k: clip(plain(v), a.width) for k, v in note["fields"].items()}
+        row["cards"] = [card_stats(c) for c in cards if c["noteId"] == note["id"]]
+        emit(row)
+
+
 def candidate_texts(item, fields):
     if isinstance(item, str):
         return {"term": item}
@@ -552,6 +597,11 @@ def main():
     s.add_argument("--limit", type=int, default=50)
     s.add_argument("--width", type=int, default=120)
     s.set_defaults(run=cmd_find)
+
+    s = sub.add_parser("current", help="the note on screen: reviewer card, else browser selection")
+    s.add_argument("--limit", type=int, default=20, help="most selected browser notes to show")
+    s.add_argument("--width", type=int, default=500)
+    s.set_defaults(run=cmd_current)
 
     s = sub.add_parser("preflight", help="validate new notes and find (near-)duplicates")
     s.add_argument("file", help="notes.createMany params, a list of NoteInput, or a list of terms")

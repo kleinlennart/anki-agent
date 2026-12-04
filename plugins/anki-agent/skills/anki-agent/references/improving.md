@@ -4,6 +4,7 @@ Existing cards carry review history, so changes are tier 3 unless the user asked
 
 ## Finding weak cards
 
+- **The card on screen** ("this card", "the current card"): `current`. It reads the reviewer, or the notes selected in the browser, and shows lapses, reps and difficulty or ease per card.
 - **Leeches:** `find 'tag:leech'`, or by lapses: `count cards -- 'prop:lapses>=4'`, then `find 'prop:lapses>=4' --limit 30`.
 - **Hard cards:** `find 'prop:d>0.8'` (FSRS difficulty) or `find 'prop:ease<2'` (SM-2).
 - **Overloaded cards:** long answers, long lists, or several unrelated facts on one card. Use `find '<deck query>'` and judge the field length.

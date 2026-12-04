@@ -15,6 +15,7 @@ Run it as `python3 -I scripts/anki.py <command>`, with the path relative to this
 | `call <method> '<json>'` | One call. Params can be inline JSON, `@file.json` or `-` (stdin). Operations are awaited. `--brief` strips HTML. |
 | `batch <file>` | Ordered `[{method, params}, …]` run through `api.execute`. One line per result. |
 | `find '<query>' [--fields A,B]` | Notes as compact plain-text rows. Use this to read, not `notes.getMany`. |
+| `current [--limit 20]` | The note on screen with its cards' stats: the reviewer's card, else the notes selected in the browser. |
 | `count notes\|cards -- '<query>'` | Counts only. Use `--` when the query starts with `-`. |
 | `preflight <notes.json> --ignore der,die,das` | Native validation plus near-duplicate search across all fields. |
 | `notetype '<name>' [--full]` | Fields, templates, usage, `agentOwned`, `safeToEdit`. |
@@ -66,6 +67,7 @@ Read the guide for the current job before starting:
 ## Errors
 
 - `error <code> <type>: …` on stderr with exit 1 means the API rejected the call. Check `help <method>` and fix the params. If a write's response was lost, search for the result before retrying, because the write may already have been committed.
+- `current` exits 1 with "no card in the reviewer or browser": ask the user to open the card in a review or select it in the browser.
 - `editorConflict`: ask the user to close the Anki editor.
 - `collectionUnavailable`: no profile is open.
 - Exit 2: wrong command line or unreadable input file. Exit 3: an operation was still running at the timeout; the message has its handle.

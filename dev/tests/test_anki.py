@@ -212,6 +212,58 @@ class Batch(Workspace):
         self.assertEqual(code, anki.EXIT_API)
 
 
+def card(cid, nid, fsrs=None, reps=3):
+    scheduling = {"queue": "review", "repetitions": reps, "lapses": 1, "sm2EasePermille": 2500, "fsrsMemory": fsrs}
+    return {
+        "id": cid,
+        "noteId": nid,
+        "deck": {"id": "1", "name": "Default"},
+        "templateIndex": 0,
+        "scheduling": scheduling,
+    }
+
+
+class Current(unittest.TestCase):
+    IDLE = {"active": False, "card": None, "rendered": None, "side": "none", "stateToken": None, "answers": []}
+    args = argparse.Namespace(limit=2, width=500)
+
+    def test_reviewer_card(self):
+        state = dict(self.IDLE, active=True, side="answer", card=card("c1", "n1", {"difficulty": 7.04}))
+        api = FakeApi([note("n1", Front="<b>Q</b>", Back="A")], {"reviewer.get": lambda p: state})
+        rows, _, code = run(anki.cmd_current, self.args, api)
+        self.assertEqual(code, 0)
+        self.assertEqual(api.methods(), ["reviewer.get", "notes.getMany"])
+        self.assertEqual(rows[0]["side"], "answer")
+        self.assertEqual(rows[0]["fields"], {"Front": "Q", "Back": "A"})
+        self.assertEqual(rows[0]["cards"][0]["difficulty"], 7.0)
+
+    def test_browser_selection_is_capped(self):
+        notes = [dict(note(f"n{i}", Front=str(i)), cardIds=[f"c{i}"]) for i in range(3)]
+        selection = {"open": True, "selectedNoteIds": ["n0", "n1", "n2"], "selectedCardIds": []}
+        handlers = {
+            "reviewer.get": lambda p: self.IDLE,
+            "browser.getSelection": lambda p: selection,
+            "cards.getMany": lambda p: {
+                "items": [{"index": i, "result": card(c, "n" + c[1:])} for i, c in enumerate(p["ids"])]
+            },
+        }
+        api = FakeApi(notes, handlers)
+        rows, err, code = run(anki.cmd_current, self.args, api)
+        self.assertEqual(code, 0)
+        self.assertEqual([(r["source"], r["id"]) for r in rows], [("browser", "n0"), ("browser", "n1")])
+        self.assertEqual(api.calls[-1], ("cards.getMany", {"ids": ["c0", "c1"]}))
+        self.assertEqual([c["id"] for c in rows[1]["cards"]], ["c1"])
+        self.assertEqual(rows[1]["cards"][0]["ease"], 2.5)
+        self.assertIn("2 of 3", err)
+
+    def test_nothing_on_screen(self):
+        selection = {"open": False, "selectedNoteIds": [], "selectedCardIds": []}
+        api = FakeApi(handlers={"reviewer.get": lambda p: self.IDLE, "browser.getSelection": lambda p: selection})
+        rows, err, code = run(anki.cmd_current, self.args, api)
+        self.assertEqual((rows, code), ([], anki.EXIT_API))
+        self.assertIn("no card in the reviewer or browser", err)
+
+
 class Preflight(Workspace):
     COLLECTION = [
         note("10", Front="der Hund", Back="the dog"),
