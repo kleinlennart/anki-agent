@@ -11,6 +11,7 @@ Only `plugins/anki-agent/` ships. Everything else is for development.
 | `dev/anki-connect/` | AnkiConnect fork (git submodule), the API reference | no |
 | `dev/tests/` | Smoke test, test-profile seeding, example prompts | no |
 | `dev/check_api.py` | API conformance check | no |
+| `ruff.toml` | Formatter and linter config | no |
 | `skills-lock.json` | Agent skills used while developing (skill-creator, grill-me-better, …) | no |
 
 The Claude Code plugin copies `plugins/anki-agent/`. The skills CLI and `gh skill` copy only `plugins/anki-agent/skills/anki-agent/`.
@@ -24,6 +25,7 @@ npx skills install    # restores the dev skills from skills-lock.json into .clau
 
 ## Checks
 
+- **Format and lint:** `uvx ruff@0.15 format && uvx ruff@0.15 check` from the repo root. The config is in [`ruff.toml`](../ruff.toml) at the root, which covers `plugins/` and `dev/` and skips the submodule. The target is Python 3.8, because that's what the skill promises users. `ruff check --fix` applies the safe fixes.
 - **API conformance:** `python3 -I dev/check_api.py`. It checks every v1 method and literal param in the plugin and the tests against `dev/anki-connect/api-v1.schema.json`. If Anki is running, it also reports drift between the installed add-on and the pinned schema. Run it after changing the skill and after bumping the submodule.
 - **Smoke test:** create an Anki profile named `agent-test`, switch to it, then run `python3 -I dev/tests/smoke.py`. It refuses to run on any other profile.
 - **Behaviour checks:** seed the test profile with `python3 -I dev/tests/seed.py`, then run the prompts in [tests/prompts.md](tests/prompts.md).

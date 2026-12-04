@@ -59,8 +59,11 @@ def rpc(method, params=None):
         with urllib.request.urlopen(request, timeout=120) as response:
             reply = json.load(response)
     except urllib.error.HTTPError as e:
-        reasons = {401: "invalid or missing API key (set ANKI_CONNECT_API_KEY)",
-                   403: "origin rejected by AnkiConnect", 413: "request body too large"}
+        reasons = {
+            401: "invalid or missing API key (set ANKI_CONNECT_API_KEY)",
+            403: "origin rejected by AnkiConnect",
+            413: "request body too large",
+        }
         fail(f"HTTP {e.code}: {reasons.get(e.code, e.reason)}")
     except (urllib.error.URLError, ConnectionError, TimeoutError) as e:
         fail(f"cannot reach AnkiConnect at {ENDPOINT} ({e}). Is Anki running with the add-on?")
@@ -70,8 +73,11 @@ def rpc(method, params=None):
 
 
 def is_handle(result, method):
-    return (isinstance(result, dict) and set(result) == {"operationId", "method", "session"}
-            and result.get("method") == method)
+    return (
+        isinstance(result, dict)
+        and set(result) == {"operationId", "method", "session"}
+        and result.get("method") == method
+    )
 
 
 def wait(handle, timeout=300):
@@ -115,7 +121,7 @@ def ids_for(kind, query):
 
 def get_notes(ids):
     for start in range(0, len(ids), CHUNK):
-        for item in rpc("notes.getMany", {"ids": ids[start:start + CHUNK]})["items"]:
+        for item in rpc("notes.getMany", {"ids": ids[start : start + CHUNK]})["items"]:
             if "result" in item:
                 yield item["result"]
 
@@ -197,7 +203,7 @@ def cmd_batch(a):
     commands = data.get("commands", []) if isinstance(data, dict) else data
     failed = 0
     for start in range(0, len(commands), 100):
-        chunk = commands[start:start + 100]
+        chunk = commands[start : start + 100]
         result = call("api.execute", {"commands": chunk}, timeout=a.timeout)
         for item in result["items"]:
             row = {"i": start + item["index"], "method": item["method"]}
@@ -344,8 +350,7 @@ def cmd_find(a):
     ids = rpc("notes.search", {"query": a.query, "limit": min(a.limit, PAGE)})["ids"]
     wanted = set(a.fields.split(",")) if a.fields else None
     for note in get_notes(ids[: a.limit]):
-        fields = {k: clip(plain(v), a.width) for k, v in note["fields"].items()
-                  if (wanted is None or k in wanted)}
+        fields = {k: clip(plain(v), a.width) for k, v in note["fields"].items() if (wanted is None or k in wanted)}
         emit({"id": note["id"], "type": note["noteType"]["name"], "tags": note["tags"], "fields": fields})
 
 
@@ -422,7 +427,7 @@ def cmd_preflight(a):
             report[i]["matches"] = matches[: a.max_matches]
             if len(matches) > a.max_matches:
                 report[i]["moreMatches"] = len(matches) - a.max_matches
-    for ck, members in batch_keys.items():
+    for members in batch_keys.values():
         for i in members:
             others = [j for j in members if j != i]
             if others:
@@ -442,11 +447,19 @@ def cmd_notetype(a):
     term = search_term("note", nt["name"])
     notes = len(ids_for("notes", term))
     reviewed = len(ids_for("cards", f"{term} -is:new"))
-    out = {"id": nt["id"], "name": nt["name"], "kind": nt["kind"], "agentOwned": owned,
-           "notes": notes, "reviewedCards": reviewed,
-           "safeToEdit": owned and reviewed == 0,
-           "fields": [f["name"] for f in nt["fields"]], "sortField": nt["sortField"],
-           "templates": [t["name"] for t in nt["templates"]], "cssChars": len(nt["css"])}
+    out = {
+        "id": nt["id"],
+        "name": nt["name"],
+        "kind": nt["kind"],
+        "agentOwned": owned,
+        "notes": notes,
+        "reviewedCards": reviewed,
+        "safeToEdit": owned and reviewed == 0,
+        "fields": [f["name"] for f in nt["fields"]],
+        "sortField": nt["sortField"],
+        "templates": [t["name"] for t in nt["templates"]],
+        "cssChars": len(nt["css"]),
+    }
     if a.full:
         out["templates"] = [{k: t[k] for k in ("name", "questionHtml", "answerHtml")} for t in nt["templates"]]
         out["css"] = nt["css"]
@@ -460,8 +473,9 @@ def cmd_backup(a):
     for deck in a.decks:
         safe = re.sub(r"[^\w.-]+", "_", deck).strip("_") or "deck"
         path = folder / f"{stamp}_{safe}.apkg"
-        call("packages.export", {"deck": {"name": deck}, "path": str(path), "includeScheduling": True},
-             timeout=a.timeout)
+        call(
+            "packages.export", {"deck": {"name": deck}, "path": str(path), "includeScheduling": True}, timeout=a.timeout
+        )
         emit({"deck": deck, "backup": str(path)})
 
 
@@ -469,8 +483,9 @@ def cmd_backup(a):
 
 
 def main():
-    p = argparse.ArgumentParser(prog="anki.py", description=__doc__,
-                                formatter_class=argparse.RawDescriptionHelpFormatter)
+    p = argparse.ArgumentParser(
+        prog="anki.py", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     sub = p.add_subparsers(dest="command", required=True)
 
     s = sub.add_parser("call", help="call one method; waits for operations")
@@ -534,8 +549,11 @@ def main():
         err = e.error
         kind = (err.get("data") or {}).get("type", "")
         details = (err.get("data") or {}).get("details")
-        print(f"error {err.get('code')} {kind}: {err.get('message')}"
-              + (f" {json.dumps(details, ensure_ascii=False)}" if details else ""), file=sys.stderr)
+        print(
+            f"error {err.get('code')} {kind}: {err.get('message')}"
+            + (f" {json.dumps(details, ensure_ascii=False)}" if details else ""),
+            file=sys.stderr,
+        )
         sys.exit(1)
 
 

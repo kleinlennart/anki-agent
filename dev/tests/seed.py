@@ -3,6 +3,7 @@
 
 Refuses to run on any profile other than agent-test.
 """
+
 import json
 import subprocess
 import sys
@@ -11,13 +12,20 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "plugins" / "anki-agent" / "skills" / "anki-agent" / "scripts" / "anki.py"
-STOCK = {"Basic", "Basic (and reversed card)", "Basic (optional reversed card)",
-         "Basic (type in the answer)", "Cloze", "Image Occlusion"}
+STOCK = {
+    "Basic",
+    "Basic (and reversed card)",
+    "Basic (optional reversed card)",
+    "Basic (type in the answer)",
+    "Cloze",
+    "Image Occlusion",
+}
 
 
 def call(method, params=None, ok=True):
-    p = subprocess.run([sys.executable, "-I", str(SCRIPT), "call", method, json.dumps(params or {})],
-                       capture_output=True, text=True)
+    p = subprocess.run(
+        [sys.executable, "-I", str(SCRIPT), "call", method, json.dumps(params or {})], capture_output=True, text=True
+    )
     if p.returncode and ok:
         sys.exit(f"{method} failed: {p.stderr}")
     return json.loads(p.stdout) if p.stdout.strip() else None
@@ -39,8 +47,12 @@ def reset():
 
 
 def note(note_type, deck, front, back, tags=()):
-    return {"noteType": {"name": note_type}, "deck": {"name": deck},
-            "fields": {"Front": front, "Back": back}, "tags": list(tags)}
+    return {
+        "noteType": {"name": note_type},
+        "deck": {"name": deck},
+        "fields": {"Front": front, "Back": back},
+        "tags": list(tags),
+    }
 
 
 SEED = [
@@ -54,10 +66,20 @@ SEED = [
     note("Basic", "Français", "house", "la maison (f.)"),
     note("Basic", "Français", "to run", "courir"),
     note("Basic", "Français", "the opinion", "l'avis (m.)"),
-    note("Basic", "Français", "French months", "janvier, février, mars, avril, mai, juin, juillet, août, "
-         "septembre, octobre, novembre, décembre", ["grammar"]),
-    note("Basic", "Français", "être (présent)", "je suis, tu es, il/elle est, nous sommes, vous êtes, ils/elles sont",
-         ["grammar"]),
+    note(
+        "Basic",
+        "Français",
+        "French months",
+        "janvier, février, mars, avril, mai, juin, juillet, août, septembre, octobre, novembre, décembre",
+        ["grammar"],
+    ),
+    note(
+        "Basic",
+        "Français",
+        "être (présent)",
+        "je suis, tu es, il/elle est, nous sommes, vous êtes, ils/elles sont",
+        ["grammar"],
+    ),
     # German
     note("Basic", "Deutsch", "der Hund", "the dog"),
     note("Basic", "Deutsch", "die Katze", "the cat"),
@@ -72,7 +94,7 @@ SEED = [
 
 def review(card_id, ratings):
     for rating in ratings:
-        for attempt in range(5):
+        for _ in range(5):
             token = call("scheduling.predict", {"cardId": card_id})["stateToken"]
             params = {"cardId": card_id, "rating": rating, "stateToken": token}
             if call("scheduling.answer", params, ok=False) is not None:
@@ -99,9 +121,15 @@ def main():
         elif spec["deck"]["name"] != "Concepts":
             for card in cards:
                 review(card, ["easy", "good"])
-    print(json.dumps({"notes": len(note_ids),
-                      "leeches": len(call("cards.search", {"query": "tag:leech"})["ids"]),
-                      "reviewed": len(call("cards.search", {"query": "-is:new", "limit": 1000})["ids"])}))
+    print(
+        json.dumps(
+            {
+                "notes": len(note_ids),
+                "leeches": len(call("cards.search", {"query": "tag:leech"})["ids"]),
+                "reviewed": len(call("cards.search", {"query": "-is:new", "limit": 1000})["ids"]),
+            }
+        )
+    )
 
 
 if __name__ == "__main__":

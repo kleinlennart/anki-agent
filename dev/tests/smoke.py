@@ -63,21 +63,29 @@ def body():
     check("help shows a method signature", "params: {notes: NoteInput[]" in run("help", "notes.createMany").stdout)
 
     call("decks.create", {"name": DECK})
-    call("noteTypes.create", {
-        "name": TYPE,
-        "fields": [{"name": "Front"}, {"name": "Back"}],
-        "templates": [{"name": "Card 1", "questionHtml": "{{Front}}",
-                       "answerHtml": "{{FrontSide}}<hr id=answer>{{Back}}"}],
-        "css": MARKER + "\n.card { font-family: system-ui; }",
-    })
+    call(
+        "noteTypes.create",
+        {
+            "name": TYPE,
+            "fields": [{"name": "Front"}, {"name": "Back"}],
+            "templates": [
+                {"name": "Card 1", "questionHtml": "{{Front}}", "answerHtml": "{{FrontSide}}<hr id=answer>{{Back}}"}
+            ],
+            "css": MARKER + "\n.card { font-family: system-ui; }",
+        },
+    )
     info = json.loads(run("notetype", TYPE).stdout)
     check("own note type is agentOwned and safeToEdit", info["agentOwned"] and info["safeToEdit"])
     basic = json.loads(run("notetype", "Basic").stdout)
     check("built-in Basic is not agentOwned", not basic["agentOwned"])
 
     def note(front, back):
-        return {"noteType": {"name": TYPE}, "deck": {"name": DECK},
-                "fields": {"Front": front, "Back": back}, "tags": ["agent"]}
+        return {
+            "noteType": {"name": TYPE},
+            "deck": {"name": DECK},
+            "fields": {"Front": front, "Back": back},
+            "tags": ["agent"],
+        }
 
     created = call("notes.createMany", {"notes": [note("the butterfly", "le papillon"), note("a tool", "un outil")]})
     note_ids = [item["result"]["noteId"] for item in created["items"]]
@@ -85,23 +93,43 @@ def body():
 
     with tempfile.TemporaryDirectory() as tmp:
         candidates = Path(tmp) / "notes.json"
-        candidates.write_text(json.dumps({"notes": [
-            note("the butterfly", "le papillon"),  # exact duplicate
-            note("butterfly", "un papillon"),      # same after ignoring articles
-            note("a tool / the tools", "x"),       # contains
-            note("the moon", "la lune"),           # new
-        ]}), encoding="utf-8")
-        rows = [json.loads(line) for line in run("preflight", str(candidates), "--query", f"deck:{DECK}",
-                                                 "--ignore", "the,a,le,la,un").stdout.splitlines()]
+        candidates.write_text(
+            json.dumps(
+                {
+                    "notes": [
+                        note("the butterfly", "le papillon"),  # exact duplicate
+                        note("butterfly", "un papillon"),  # same after ignoring articles
+                        note("a tool / the tools", "x"),  # contains
+                        note("the moon", "la lune"),  # new
+                    ]
+                }
+            ),
+            encoding="utf-8",
+        )
+        rows = [
+            json.loads(line)
+            for line in run(
+                "preflight", str(candidates), "--query", f"deck:{DECK}", "--ignore", "the,a,le,la,un"
+            ).stdout.splitlines()
+        ]
         by_index = {r["i"]: r for r in rows}
         check("preflight: native exact duplicate", "exactDuplicateOf" in by_index.get(0, {}))
-        check("preflight: normalized duplicate", any(m["kind"] == "same" for m in by_index.get(1, {}).get("matches", [])))
+        check(
+            "preflight: normalized duplicate", any(m["kind"] == "same" for m in by_index.get(1, {}).get("matches", []))
+        )
         check("preflight: contains match", any(m["kind"] == "contains" for m in by_index.get(2, {}).get("matches", [])))
         check("preflight: new card not flagged", 3 not in by_index)
 
         commands = Path(tmp) / "batch.json"
-        commands.write_text(json.dumps([{"method": "tags.add", "params": {"noteIds": note_ids, "tags": ["smoke"]}},
-                                        {"method": "decks.list", "params": {}}]), encoding="utf-8")
+        commands.write_text(
+            json.dumps(
+                [
+                    {"method": "tags.add", "params": {"noteIds": note_ids, "tags": ["smoke"]}},
+                    {"method": "decks.list", "params": {}},
+                ]
+            ),
+            encoding="utf-8",
+        )
         check("batch runs in order", run("batch", str(commands)).returncode == 0)
 
     check("count finds tagged notes", run("count", "notes", f"deck:{DECK} tag:smoke").stdout.strip() == "2")
@@ -110,7 +138,6 @@ def body():
     backup = json.loads(run("backup", DECK).stdout)
     check("backup wrote an .apkg", Path(backup["backup"]).is_file())
     Path(backup["backup"]).unlink()
-
 
 
 if __name__ == "__main__":

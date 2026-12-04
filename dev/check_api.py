@@ -88,12 +88,19 @@ def literal(node):
 
 
 def python_calls(tree):
-    """(method, params) pairs from call/rpc("m", {...}), run("call", "m", json.dumps({...})) and {"method", "params"} dicts."""
+    """Yield (method, params, line) for literal API calls in Python source.
+
+    Matches call/rpc("m", {...}), run("call", "m", json.dumps({...})) and {"method": ..., "params": ...} dicts.
+    """
     for node in ast.walk(tree):
         if isinstance(node, ast.Call):
             args = list(node.args)
-            if args and literal(args[0]) == "call" and isinstance(getattr(node.func, "id", None), str) \
-                    and node.func.id == "run":
+            if (
+                args
+                and literal(args[0]) == "call"
+                and isinstance(getattr(node.func, "id", None), str)
+                and node.func.id == "run"
+            ):
                 args = args[1:]
             if not args or not isinstance(literal(args[0]), str):
                 continue
@@ -109,7 +116,11 @@ def python_calls(tree):
             yield literal(args[0]), params, node.lineno
         elif isinstance(node, ast.Dict):
             value = literal(node)
-            if isinstance(value, dict) and isinstance(value.get("method"), str) and isinstance(value.get("params"), dict):
+            if (
+                isinstance(value, dict)
+                and isinstance(value.get("method"), str)
+                and isinstance(value.get("params"), dict)
+            ):
                 yield value["method"], value["params"], node.lineno
 
 
