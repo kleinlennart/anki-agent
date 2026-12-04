@@ -10,7 +10,7 @@ Everything that changes existing items is tier 3: counts, backup, explicit OK, t
 ## Tags
 
 - `call tags.list` gives the whole tag list. Look for near-identical tags (case, plural, typos) and flat tags that could be hierarchical (`bio-cell` → `bio::cell`).
-- Rename with `tags.replace`. Remove unused tags with `tags.deleteUnused`.
+- Rename with `tags.replace` (`{"from":"bio-cell","to":"bio::cell","allNotes":true}`, or `noteIds` instead of `allNotes` to limit it). Remove unused tags with `tags.deleteUnused`.
 
 ## Empty and broken notes
 
@@ -19,14 +19,14 @@ Everything that changes existing items is tier 3: counts, backup, explicit OK, t
 
 ## Decks
 
-- `call decks.list`, plus `call decks.getCounts` for workload.
+- `call decks.list`, plus `call decks.getCounts '{"deck":{"name":"X"}}'` for one deck's workload.
 - Moving cards (`cards.move`) keeps their scheduling. Deleting a deck deletes its cards, so propose moving them first.
 
 ## Deck options (presets)
 
 A preset is shared by every deck that uses it. `decks.list` shows each deck's `presetId`, so count how many decks share a preset before touching it.
 
-1. **Read:** `call deckPresets.get '{"preset":{"id":"<presetId>"}}'` (check `help deckPresets.get` for the exact params).
+1. **Read:** `call deckPresets.get '{"preset":{"id":"<presetId>"}}'`. `help deckPresets.update` lists the setting names.
 2. **Change one deck:** create a new preset (`deckPresets.create`, cloning the current one) named `<Deck> (agent)`, apply the changed settings (`deckPresets.update`), then assign it only to the target deck (`deckPresets.assign`).
 3. **Editing an existing preset in place** is allowed only if its name ends with ` (agent)` and exactly one deck uses it.
 4. **Keep `rescheduleFsrs: false`** unless the user explicitly wants all cards rescheduled. Full rescheduling changes due dates across the deck.
