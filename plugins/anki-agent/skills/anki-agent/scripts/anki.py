@@ -357,12 +357,9 @@ def cmd_count(a):
     print(len(ids_for(a.kind, a.query)))
 
 
-def cmd_find(a):
-    ids = rpc("notes.search", {"query": a.query, "limit": min(a.limit, PAGE)})["ids"]
-    wanted = set(a.fields.split(",")) if a.fields else None
-    for note in get_notes(ids[: a.limit]):
-        fields = {k: clip(plain(v), a.width) for k, v in note["fields"].items() if (wanted is None or k in wanted)}
-        emit({"id": note["id"], "type": note["noteType"]["name"], "tags": note["tags"], "fields": fields})
+def note_row(note, width, wanted=None):
+    fields = {k: clip(plain(v), width) for k, v in note["fields"].items() if wanted is None or k in wanted}
+    return {"id": note["id"], "type": note["noteType"]["name"], "tags": note["tags"], "fields": fields}
 
 
 def card_stats(card):
@@ -370,10 +367,32 @@ def card_stats(card):
     row = {"id": card["id"], "deck": card["deck"]["name"], "template": card["templateIndex"], "queue": s["queue"]}
     row.update(reps=s["repetitions"], lapses=s["lapses"])
     if s["fsrsMemory"]:
-        row["difficulty"] = round(s["fsrsMemory"]["difficulty"], 1)
+        row["difficulty"] = round((s["fsrsMemory"]["difficulty"] - 1) / 9, 2)  # 0-1, as in prop:d
     elif s["repetitions"]:
         row["ease"] = s["sm2EasePermille"] / 1000
     return row
+
+
+def stats_by_note(card_ids):
+    """card_stats rows of these cards, grouped by note id."""
+    out = {}
+    for start in range(0, len(card_ids), CHUNK):
+        for item in rpc("cards.getMany", {"ids": card_ids[start : start + CHUNK]})["items"]:
+            if "result" in item:
+                out.setdefault(item["result"]["noteId"], []).append(card_stats(item["result"]))
+    return out
+
+
+def cmd_find(a):
+    ids = rpc("notes.search", {"query": a.query, "limit": min(a.limit, PAGE)})["ids"]
+    wanted = set(a.fields.split(",")) if a.fields else None
+    notes = list(get_notes(ids[: a.limit]))
+    stats = stats_by_note([c for n in notes for c in n["cardIds"]]) if a.stats else None
+    for note in notes:
+        row = note_row(note, a.width, wanted)
+        if stats is not None:
+            row["cards"] = stats.get(note["id"], [])
+        emit(row)
 
 
 def cmd_current(a):
@@ -381,32 +400,50 @@ def cmd_current(a):
     state = rpc("reviewer.get")
     if state["active"] and state["card"]:
         card = state["card"]
-        source, note_ids, cards = "reviewer", [card["noteId"]], [card]
+        head, note_ids = {"source": "reviewer", "side": state["side"]}, [card["noteId"]]
+        stats = {card["noteId"]: [card_stats(card)]}
     else:
         browser = rpc("browser.getSelection")
-        source, note_ids = "browser", list(dict.fromkeys(browser["selectedNoteIds"]))
+        head, note_ids = {"source": "browser"}, list(dict.fromkeys(browser["selectedNoteIds"]))
         if not note_ids:
             fail("no card in the reviewer or browser: ask the user to open one", EXIT_API)
         if len(note_ids) > a.limit:
             print(f"showing {a.limit} of {len(note_ids)} selected notes (--limit)", file=sys.stderr)
             note_ids = note_ids[: a.limit]
-        cards = None
     notes = list(get_notes(note_ids))
-    if cards is None:  # browser: the selected cards, or every card of the selected notes
-        shown = set(note_ids)
-        card_ids = browser["selectedCardIds"] or [c for n in notes for c in n["cardIds"]]
-        cards = []
-        for start in range(0, len(card_ids), CHUNK):
-            items = rpc("cards.getMany", {"ids": card_ids[start : start + CHUNK]})["items"]
-            cards += [i["result"] for i in items if "result" in i and i["result"]["noteId"] in shown]
+    if head["source"] == "browser":  # the selected cards, or every card of the selected notes
+        stats = stats_by_note(browser["selectedCardIds"] or [c for n in notes for c in n["cardIds"]])
     for note in notes:
-        row = {"source": source}
-        if source == "reviewer":
-            row["side"] = state["side"]
-        row.update(id=note["id"], type=note["noteType"]["name"], tags=note["tags"])
-        row["fields"] = {k: clip(plain(v), a.width) for k, v in note["fields"].items()}
-        row["cards"] = [card_stats(c) for c in cards if c["noteId"] == note["id"]]
-        emit(row)
+        emit({**head, **note_row(note, a.width), "cards": stats.get(note["id"], [])})
+
+
+def cmd_decks(a):
+    """Deck names as an indented tree: one leaf name per line, filtered decks marked."""
+    kinds = {}
+    for deck in rpc("decks.list"):
+        parts = deck["name"].split("::")
+        for i in range(1, len(parts)):  # parents are decks too, even if not listed
+            kinds.setdefault("::".join(parts[:i]), "normal")
+        kinds[deck["name"]] = deck["kind"]
+    base = a.prefix.split("::") if a.prefix else []
+    key = [p.casefold() for p in base]
+    names = sorted(
+        (n.split("::") for n in kinds if [p.casefold() for p in n.split("::")[: len(base)]] == key),
+        key=lambda parts: [p.casefold() for p in parts],
+    )
+    if not names:
+        fail(f"no deck named {a.prefix!r}", EXIT_API)
+    for parts in names:
+        depth = len(parts) - max(len(base), 1)
+        if a.depth is not None and depth > a.depth:
+            continue
+        label = "::".join(parts) if depth == 0 else parts[-1]
+        if kinds["::".join(parts)] != "normal":
+            label += f" ({kinds['::'.join(parts)]})"
+        if a.depth is not None and depth == a.depth:
+            hidden = sum(len(n) > len(parts) and n[: len(parts)] == parts for n in names)
+            label += f" (+{hidden})" if hidden else ""
+        print("  " * depth + label)
 
 
 def candidate_texts(item, fields):
@@ -594,6 +631,7 @@ def main():
     s = sub.add_parser("find", help="search notes; print compact plain-text rows")
     s.add_argument("query")
     s.add_argument("--fields", help="comma-separated field names to show")
+    s.add_argument("--stats", action="store_true", help="add each card's deck, reps, lapses, difficulty or ease")
     s.add_argument("--limit", type=int, default=50)
     s.add_argument("--width", type=int, default=120)
     s.set_defaults(run=cmd_find)
@@ -602,6 +640,11 @@ def main():
     s.add_argument("--limit", type=int, default=20, help="most selected browser notes to show")
     s.add_argument("--width", type=int, default=500)
     s.set_defaults(run=cmd_current)
+
+    s = sub.add_parser("decks", help="deck names as an indented tree")
+    s.add_argument("prefix", nargs="?", help="only this deck and its subdecks")
+    s.add_argument("--depth", type=int, help="subdeck levels to show; deeper ones are counted as (+n)")
+    s.set_defaults(run=cmd_decks)
 
     s = sub.add_parser("preflight", help="validate new notes and find (near-)duplicates")
     s.add_argument("file", help="notes.createMany params, a list of NoteInput, or a list of terms")

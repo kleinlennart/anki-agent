@@ -11,7 +11,7 @@ Reading is tier 1, so explore freely. Summarize: a few numbers and 2–4 concret
 | Collection or deck overview | `call statistics.getSummary` (optionally per deck; see `help`) |
 | Due and new counts per deck | `call decks.getCounts '{"deck":{"name":"X"}}'` (includes subdecks by default) |
 | Review history | `call reviews.list` (paged, `afterId`; see `help reviews.list`) |
-| What's hard | `count cards -- 'prop:lapses>=4'`, `find 'tag:leech'`, `find 'rated:7:1'` |
+| What's hard | `count cards -- 'prop:lapses>=4'`, `find 'tag:leech' --stats`, `find 'rated:7:1' --stats` |
 | Coverage | `count notes 'deck:X'`, `count cards 'deck:X is:new'` |
 
 ## Useful analyses

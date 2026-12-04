@@ -5,12 +5,12 @@ Existing cards carry review history, so changes are tier 3 unless the user asked
 ## Finding weak cards
 
 - **The card on screen** ("this card", "the current card"): `current`. It reads the reviewer, or the notes selected in the browser, and shows lapses, reps and difficulty or ease per card.
-- **Leeches:** `find 'tag:leech'`, or by lapses: `count cards -- 'prop:lapses>=4'`, then `find 'prop:lapses>=4' --limit 30`.
-- **Hard cards:** `find 'prop:d>0.8'` (FSRS difficulty) or `find 'prop:ease<2'` (SM-2).
+- **Leeches:** `find 'tag:leech'`, or by lapses: `count cards -- 'prop:lapses>=4'`, then `find 'prop:lapses>=4' --limit 30 --stats`.
+- **Hard cards:** `find 'prop:d>0.8' --stats` (FSRS difficulty) or `find 'prop:ease<2' --stats` (SM-2).
 - **Overloaded cards:** long answers, long lists, or several unrelated facts on one card. Use `find '<deck query>'` and judge the field length.
-- **Recently failed:** `find 'rated:7:1'` (answered Again in the last 7 days).
+- **Recently failed:** `find 'rated:7:1' --stats` (answered Again in the last 7 days).
 
-Use the scheduler from `call collection.get`: `fsrs` or `sm2`.
+Use the scheduler from `call collection.get`: `fsrs` or `sm2`. `--stats` shows difficulty for FSRS cards and ease for SM-2 cards; rank by lapses, then by difficulty or ease.
 
 ## What to do with a weak card
 

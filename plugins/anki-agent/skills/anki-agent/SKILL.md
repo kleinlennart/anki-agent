@@ -14,7 +14,8 @@ Run it as `python3 -I scripts/anki.py <command>`, with the path relative to this
 | `help [namespace\|method]` | Live API docs from the installed add-on. Check a method here before its first use. |
 | `call <method> '<json>'` | One call. Params can be inline JSON, `@file.json` or `-` (stdin). Operations are awaited. `--brief` strips HTML. |
 | `batch <file>` | Ordered `[{method, params}, …]` run through `api.execute`. One line per result. |
-| `find '<query>' [--fields A,B]` | Notes as compact plain-text rows. Use this to read, not `notes.getMany`. |
+| `find '<query>' [--fields A,B] [--stats]` | Notes as compact plain-text rows. Use this to read, not `notes.getMany`. `--stats` adds each card's deck, reps, lapses and difficulty (0-1, as in `prop:d`) or ease. |
+| `decks ['<deck>'] [--depth N]` | Deck names as an indented tree; `(+n)` counts subdecks below `--depth`. Use this, not `decks.list`. |
 | `current [--limit 20]` | The note on screen with its cards' stats: the reviewer's card, else the notes selected in the browser. |
 | `count notes\|cards -- '<query>'` | Counts only. Use `--` when the query starts with `-`. |
 | `preflight <notes.json> --ignore der,die,das` | Native validation plus near-duplicate search across all fields. |
@@ -26,7 +27,7 @@ Searches use Anki syntax (`deck:"Spanish::Verbs" tag:leech -is:new`). IDs are st
 ## Before anything else
 
 1. **Preferences.** Read `~/.config/anki-agent/preferences.md` if it exists. If it doesn't, do the task with the defaults, then offer the 2-minute interview in [references/interview.md](references/interview.md) in one line at the end. Don't let the offer hold up what the user asked for. Preferences shape style and amount, but not the safety rules below.
-2. **Look before writing.** Check what exists: `call decks.list`, `call noteTypes.list`, then `notetype` for the type you plan to use. People's collections have their own decks, note types and field names, and cards that fit those are worth more than cards in a new structure.
+2. **Look before writing.** Check what exists: `decks --depth 1` (then `decks '<deck>'` for the branch you'll write to), `call noteTypes.list`, then `notetype` for the type you plan to use. People's collections have their own decks, note types and field names, and cards that fit those are worth more than cards in a new structure.
 
 ## Risk tiers
 

@@ -235,7 +235,7 @@ class Current(unittest.TestCase):
         self.assertEqual(api.methods(), ["reviewer.get", "notes.getMany"])
         self.assertEqual(rows[0]["side"], "answer")
         self.assertEqual(rows[0]["fields"], {"Front": "Q", "Back": "A"})
-        self.assertEqual(rows[0]["cards"][0]["difficulty"], 7.0)
+        self.assertEqual(rows[0]["cards"][0]["difficulty"], 0.67)
 
     def test_browser_selection_is_capped(self):
         notes = [dict(note(f"n{i}", Front=str(i)), cardIds=[f"c{i}"]) for i in range(3)]
@@ -262,6 +262,59 @@ class Current(unittest.TestCase):
         rows, err, code = run(anki.cmd_current, self.args, api)
         self.assertEqual((rows, code), ([], anki.EXIT_API))
         self.assertIn("no card in the reviewer or browser", err)
+
+
+class Find(unittest.TestCase):
+    def test_stats_group_cards_by_note(self):
+        notes = [dict(note("n1", Front="a"), cardIds=["c1", "c2"]), dict(note("n2", Front="b"), cardIds=["c3"])]
+        owner = {"c1": "n1", "c2": "n1", "c3": "n2"}
+        handlers = {
+            "cards.getMany": lambda p: {
+                "items": [{"index": i, "result": card(c, owner[c])} for i, c in enumerate(p["ids"])]
+            }
+        }
+        args = argparse.Namespace(query="deck:X", fields=None, stats=True, limit=50, width=120)
+        rows, _, code = run(anki.cmd_find, args, FakeApi(notes, handlers))
+        self.assertEqual(code, 0)
+        self.assertEqual([[c["id"] for c in r["cards"]] for r in rows], [["c1", "c2"], ["c3"]])
+
+    def test_no_stats_no_card_calls(self):
+        api = FakeApi([note("n1", Front="a")])
+        rows, _, _ = run(
+            anki.cmd_find, argparse.Namespace(query="", fields=None, stats=False, limit=50, width=120), api
+        )
+        self.assertNotIn("cards", rows[0])
+        self.assertEqual(api.methods(), ["notes.search", "notes.getMany"])
+
+
+class Decks(unittest.TestCase):
+    DECKS = [
+        {"id": "1", "name": "b", "kind": "normal", "presetId": "1"},
+        {"id": "2", "name": "A::y::deep", "kind": "normal", "presetId": "1"},
+        {"id": "3", "name": "A::x", "kind": "filtered", "presetId": None},
+    ]
+
+    def tree(self, prefix=None, depth=None):
+        out, err = io.StringIO(), io.StringIO()
+        api = FakeApi(handlers={"decks.list": lambda p: self.DECKS})
+        with mock.patch.object(anki, "rpc", api), contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            try:
+                anki.cmd_decks(argparse.Namespace(prefix=prefix, depth=depth))
+            except SystemExit as e:
+                return e.code
+        return out.getvalue().splitlines()
+
+    def test_full_tree_adds_missing_parents_and_sorts(self):
+        self.assertEqual(self.tree(), ["A", "  x (filtered)", "  y", "    deep", "b"])
+
+    def test_prefix_and_depth(self):
+        self.assertEqual(self.tree("a"), ["A", "  x (filtered)", "  y", "    deep"])
+        self.assertEqual(self.tree("A::y"), ["A::y", "  deep"])
+        self.assertEqual(self.tree(depth=0), ["A (+3)", "b"])
+        self.assertEqual(self.tree("A", depth=1), ["A", "  x (filtered)", "  y (+1)"])
+
+    def test_unknown_prefix(self):
+        self.assertEqual(self.tree("Nope"), anki.EXIT_API)
 
 
 class Preflight(Workspace):

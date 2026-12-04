@@ -19,7 +19,7 @@ Everything that changes existing items is tier 3: counts, backup, explicit OK, t
 
 ## Decks
 
-- `call decks.list`, plus `call decks.getCounts '{"deck":{"name":"X"}}'` for one deck's workload.
+- `decks` (or `decks '<deck>' --depth 1`), plus `call decks.getCounts '{"deck":{"name":"X"}}'` for one deck's workload.
 - Moving cards (`cards.move`) keeps their scheduling. Deleting a deck deletes its cards, so propose moving them first.
 
 ## Deck options (presets)
