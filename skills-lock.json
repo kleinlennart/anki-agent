@@ -1,0 +1,37 @@
+{
+  "skills": {
+    "grill-me": {
+      "commit": "6f7f7831a625f040a8e06a0e7954826b87ce775a",
+      "computedHash": "ab1acb9fbd9eaee03da254abb8a8de228d1e7a07475fe959da4a5eefa34ea4b9",
+      "installMode": "copy",
+      "skillPath": "skills/productivity/grill-me/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
+    "grill-me-better": {
+      "commit": "af44d89f025ec6694320e84bf57693fa8bfca0fc",
+      "computedHash": "7da6a1afb8fe1609426ef09c0fcea849d1fa0b002c0ba452d7dff3f6f88f33d0",
+      "installMode": "copy",
+      "skillPath": "skills/grill-me-better/SKILL.md",
+      "source": "kleinlennart/grill-me-better",
+      "sourceType": "github"
+    },
+    "grilling": {
+      "commit": "6f7f7831a625f040a8e06a0e7954826b87ce775a",
+      "computedHash": "485451958784497cd4c4dbea13cb5bbb579da58fac0d0e45f3bcb310fab68ac7",
+      "installMode": "copy",
+      "skillPath": "skills/productivity/grilling/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
+    "skill-creator": {
+      "commit": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba",
+      "computedHash": "2d7f889e6ae93c6c27d699856942c336b5b8644537496987d5571043d059b1dc",
+      "installMode": "copy",
+      "skillPath": "skills/skill-creator/SKILL.md",
+      "source": "anthropics/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

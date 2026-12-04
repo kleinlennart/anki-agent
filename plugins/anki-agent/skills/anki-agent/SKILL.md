@@ -1,5 +1,5 @@
 ---
-name: anki-connect
+name: anki-agent
 description: Create, improve and organize Anki flashcards through the AnkiConnect add-on - turn notes, papers, code or vocabulary into well-designed cards without duplicates, design new note types and card layouts (HTML/CSS/JS), tune deck options, clean up tags and leeches, and read study statistics. Use whenever the user mentions Anki, flashcards, spaced repetition, decks or cards to study.
 license: MIT
 ---
@@ -60,7 +60,7 @@ Read the guide for the current job before starting:
 
 ## Ownership markers
 
-- **Note types the agent creates** contain `/* created-by: anki-connect agent skill */` in their CSS. `notetype` reports these as `agentOwned`. Only agent-owned types without reviewed cards (`safeToEdit: true`) may be edited freely. Everything else counts as tier 3.
+- **Note types the agent creates** contain `/* created-by: anki-agent */` in their CSS. `notetype` reports these as `agentOwned`. Only agent-owned types without reviewed cards (`safeToEdit: true`) may be edited freely. Everything else counts as tier 3.
 - **Presets the agent creates** have names ending in ` (agent)`.
 
 ## Errors

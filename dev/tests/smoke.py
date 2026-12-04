@@ -4,7 +4,7 @@
 Refuses to run unless the active profile is named ANKI_TEST_PROFILE (default: agent-test).
 Creates and then removes a deck `agent-smoke` and a note type `agent-smoke-type`.
 
-Run from anywhere: python3 -I tests/smoke.py
+Run from anywhere: python3 -I dev/tests/smoke.py
 """
 
 import json
@@ -14,10 +14,10 @@ import sys
 import tempfile
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-SCRIPT = ROOT / "skills" / "anki-connect" / "scripts" / "anki.py"
+ROOT = Path(__file__).resolve().parents[2]
+SCRIPT = ROOT / "plugins" / "anki-agent" / "skills" / "anki-agent" / "scripts" / "anki.py"
 PROFILE = os.environ.get("ANKI_TEST_PROFILE", "agent-test")
-MARKER = "/* created-by: anki-connect agent skill */"
+MARKER = "/* created-by: anki-agent */"
 DECK, TYPE = "agent-smoke", "agent-smoke-type"
 
 

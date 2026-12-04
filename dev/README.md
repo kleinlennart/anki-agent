@@ -1,0 +1,50 @@
+# Development
+
+## Layout
+
+Only `plugins/anki-agent/` ships. Everything else is for development.
+
+| Path | What | Ships |
+| --- | --- | --- |
+| `.claude-plugin/marketplace.json` | Marketplace entry; `source` points to `./plugins/anki-agent` | no (read at install) |
+| `plugins/anki-agent/` | The plugin: `.claude-plugin/plugin.json` and `skills/anki-agent/` | **yes** |
+| `dev/anki-connect/` | AnkiConnect fork (git submodule), the API reference | no |
+| `dev/tests/` | Smoke test, test-profile seeding, example prompts | no |
+| `dev/check_api.py` | API conformance check | no |
+| `skills-lock.json` | Agent skills used while developing (skill-creator, grill-me-better, …) | no |
+
+The Claude Code plugin copies `plugins/anki-agent/`. The skills CLI and `gh skill` copy only `plugins/anki-agent/skills/anki-agent/`.
+
+## Setup
+
+```bash
+git clone --recurse-submodules https://github.com/kleinlennart/anki-agent
+npx skills install    # restores the dev skills from skills-lock.json into .claude/ (gitignored)
+```
+
+## Checks
+
+- **API conformance:** `python3 -I dev/check_api.py`. It checks every v1 method and literal param in the plugin and the tests against `dev/anki-connect/api-v1.schema.json`. If Anki is running, it also reports drift between the installed add-on and the pinned schema. Run it after changing the skill and after bumping the submodule.
+- **Smoke test:** create an Anki profile named `agent-test`, switch to it, then run `python3 -I dev/tests/smoke.py`. It refuses to run on any other profile.
+- **Behaviour checks:** seed the test profile with `python3 -I dev/tests/seed.py`, then run the prompts in [tests/prompts.md](tests/prompts.md).
+
+## Updating the AnkiConnect reference
+
+```bash
+cd dev/anki-connect
+git fetch upstream && git merge --ff-only upstream/master && git push origin master
+cd ../.. && python3 -I dev/check_api.py
+```
+
+Then commit the new submodule pointer.
+
+## Release
+
+1. Bump `version` in `plugins/anki-agent/.claude-plugin/plugin.json` (semver). Claude Code caches installs by version, so without a bump existing installs don't update.
+2. `gh skill publish --dry-run` validates the skill. Without `--dry-run` it tags a release, and `gh skill install` and `update` resolve to that release.
+
+## Ideas
+
+- **Media.** Pronunciation audio and images for language cards. Files you supply already work through `media.store`.
+- **Automated evals.** Turn `dev/tests/prompts.md` into `claude plugin eval` cases.
+- **Upstream.** PR the skill to AnkiConnect?

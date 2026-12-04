@@ -3,4 +3,3 @@ __pycache__/
 
 # local agent tooling
 .claude/
-skills-lock.json

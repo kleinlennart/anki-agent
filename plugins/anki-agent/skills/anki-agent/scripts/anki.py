@@ -27,7 +27,7 @@ ENDPOINT = os.environ.get("ANKI_CONNECT_URL", "http://127.0.0.1:8765/api/v1").rs
 if not ENDPOINT.endswith("/api/v1"):
     ENDPOINT += "/api/v1"
 API_KEY = os.environ.get("ANKI_CONNECT_API_KEY") or None
-OWNER_MARKER = "/* created-by: anki-connect agent skill */"
+OWNER_MARKER = "/* created-by: anki-agent */"
 CONFIG_DIR = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "anki-agent"
 PAGE = 1000  # API maximum page size
 CHUNK = 500  # ids per getMany request

@@ -5,7 +5,7 @@ Anki renders each card as a small web page: HTML templates with `{{Field}}` plac
 ## Rules
 
 - **New, not modified.** Create a new note type instead of editing one the agent doesn't own. To improve an agent-owned type that already has reviewed cards, propose either a non-structural edit or a new version (for example `Vocab v2`, with `notes.planConversion`/`notes.convert`). Both are tier 3.
-- **Mark ownership.** Start the CSS with `/* created-by: anki-connect agent skill */`, and keep the marker in every later edit.
+- **Mark ownership.** Start the CSS with `/* created-by: anki-agent */`, and keep the marker in every later edit.
 - **Check before editing:** `notetype '<name>'` must report `safeToEdit: true`.
   - `noteTypes.update` changes CSS, name and sort field.
   - `noteTypes.editStructure` with `updateTemplate` changes template HTML and is non-destructive.
@@ -51,7 +51,7 @@ Cards must work on Anki Desktop, AnkiDroid, AnkiMobile and AnkiWeb:
 ```
 
 ```css
-/* created-by: anki-connect agent skill */
+/* created-by: anki-agent */
 .card { --fg:#1f2328; --muted:#6e7781; --accent:#0969da;
   font-family: system-ui, sans-serif; font-size: 1.25rem; line-height: 1.5;
   color: var(--fg); text-align: left; padding: 1rem; }

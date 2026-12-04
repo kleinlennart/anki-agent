@@ -9,8 +9,8 @@ import sys
 import time
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-SCRIPT = ROOT / "skills" / "anki-connect" / "scripts" / "anki.py"
+ROOT = Path(__file__).resolve().parents[2]
+SCRIPT = ROOT / "plugins" / "anki-agent" / "skills" / "anki-agent" / "scripts" / "anki.py"
 STOCK = {"Basic", "Basic (and reversed card)", "Basic (optional reversed card)",
          "Basic (type in the answer)", "Cloze", "Image Occlusion"}
 

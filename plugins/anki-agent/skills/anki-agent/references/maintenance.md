@@ -14,7 +14,7 @@ Everything that changes existing items is tier 3: counts, backup, explicit OK, t
 
 ## Empty and broken notes
 
-- `call notes.findEmpty`: check `help notes.findEmpty` for the criteria. Show the list before deleting anything.
+- `call notes.findEmpty '{"criterion":"allFieldsEmpty"}'`, or `noCards` / `allQuestionsEmpty` as the criterion. Show the list before deleting anything.
 - `call collection.checkIntegrity` is the Check Database equivalent. Only run it with consent, since it can modify the collection.
 
 ## Decks

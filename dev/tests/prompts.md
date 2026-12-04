@@ -2,7 +2,7 @@
 
 Run these in a fresh agent session with Anki on the `agent-test` profile. They double as a lightweight eval: check each one against its expected behaviour.
 
-Seed the profile first with `python3 -I tests/seed.py`. It resets `agent-test` and adds French, German and Concepts decks with review history and 2 leeches. It refuses to run on any other profile.
+Seed the profile first with `python3 -I dev/tests/seed.py`. It resets `agent-test` and adds French, German and Concepts decks with review history and 2 leeches. It refuses to run on any other profile.
 
 ## 1. Create cards from text
 
