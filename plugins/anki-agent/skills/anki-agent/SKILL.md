@@ -68,4 +68,5 @@ Read the guide for the current job before starting:
 - `error <code> <type>: …` on stderr with exit 1 means the API rejected the call. Check `help <method>` and fix the params. If a write's response was lost, search for the result before retrying, because the write may already have been committed.
 - `editorConflict`: ask the user to close the Anki editor.
 - `collectionUnavailable`: no profile is open.
-- Exit 2 means AnkiConnect is unreachable: ask the user to start Anki.
+- Exit 2: wrong command line or unreadable input file. Exit 3: an operation was still running at the timeout; the message has its handle.
+- Exit 4 means AnkiConnect is unreachable: ask the user to start Anki. Exit 5: AnkiConnect refused the request (API key or origin); the message says which.

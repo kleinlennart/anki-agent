@@ -6,6 +6,10 @@ Run with: python3 -I anki.py <command> ...   (see `anki.py -h`)
 Environment:
   ANKI_CONNECT_URL      default http://127.0.0.1:8765/api/v1
   ANKI_CONNECT_API_KEY  set if AnkiConnect's apiKey is configured
+
+Exit codes: 0 ok, 1 the API rejected the call (or a batch item failed), 2 usage or
+input error, 3 operation still running at timeout, 4 AnkiConnect unreachable,
+5 request refused by AnkiConnect (API key, origin, size).
 """
 
 import argparse
@@ -31,6 +35,7 @@ OWNER_MARKER = "/* created-by: anki-agent */"
 CONFIG_DIR = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "anki-agent"
 PAGE = 1000  # API maximum page size
 CHUNK = 500  # ids per getMany request
+EXIT_API, EXIT_USAGE, EXIT_TIMEOUT, EXIT_UNREACHABLE, EXIT_REFUSED = 1, 2, 3, 4, 5
 _ids = itertools.count(1)
 
 
@@ -40,7 +45,7 @@ class ApiError(Exception):
         self.error = error
 
 
-def fail(message, code=2):
+def fail(message, code=EXIT_USAGE):
     print(f"error: {message}", file=sys.stderr)
     sys.exit(code)
 
@@ -64,9 +69,11 @@ def rpc(method, params=None):
             403: "origin rejected by AnkiConnect",
             413: "request body too large",
         }
-        fail(f"HTTP {e.code}: {reasons.get(e.code, e.reason)}")
-    except (urllib.error.URLError, ConnectionError, TimeoutError) as e:
-        fail(f"cannot reach AnkiConnect at {ENDPOINT} ({e}). Is Anki running with the add-on?")
+        fail(f"HTTP {e.code}: {reasons.get(e.code, e.reason)}", EXIT_REFUSED)
+    except OSError as e:  # URLError, refused connections, and socket.timeout on Python < 3.10
+        fail(f"cannot reach AnkiConnect at {ENDPOINT} ({e}). Is Anki running with the add-on?", EXIT_UNREACHABLE)
+    except ValueError:  # the reply was not JSON
+        fail(f"{ENDPOINT} did not answer with JSON-RPC. Check ANKI_CONNECT_URL.", EXIT_UNREACHABLE)
     if "error" in reply:
         raise ApiError(reply["error"])
     return reply["result"]
@@ -93,7 +100,7 @@ def wait(handle, timeout=300):
             print("waiting for the user to act in Anki...", file=sys.stderr)
             told = True
         if time.monotonic() > deadline:
-            fail(f"operation still {state} after {timeout}s; handle: {json.dumps(handle)}", 3)
+            fail(f"operation still {state} after {timeout}s; handle: {json.dumps(handle)}", EXIT_TIMEOUT)
         time.sleep(delay)
         delay = min(delay * 1.5, 2)
 
@@ -174,7 +181,10 @@ def load_json(arg):
         text = sys.stdin.read()
     elif arg.startswith("@") or (not arg.lstrip().startswith(("{", "[")) and Path(arg).is_file()):
         path = Path(arg.lstrip("@"))
-        text = path.read_text(encoding="utf-8")
+        try:
+            text = path.read_text(encoding="utf-8")
+        except OSError as e:
+            fail(f"cannot read {path}: {e.strerror or e}")
         if path.suffix == ".jsonl":
             return [json.loads(line) for line in text.splitlines() if line.strip()]
     else:
@@ -214,7 +224,7 @@ def cmd_batch(a):
                 row["result"] = brief(item["result"], a.width) if a.brief else item["result"]
             emit(row)
     print(f"{len(commands) - failed} ok, {failed} failed", file=sys.stderr)
-    sys.exit(1 if failed else 0)
+    sys.exit(EXIT_API if failed else 0)
 
 
 TRIVIAL = {"EntityId": "id", "SessionId": "session", "Timestamp": "timestamp", "Error": "Error"}
@@ -301,7 +311,7 @@ def cmd_help(a):
         return
     if target:
         close = sorted(n for n in methods if target.lower() in n.lower())
-        fail(f"no method or namespace '{target}'" + (f"; did you mean: {', '.join(close)}" if close else ""), 1)
+        fail(f"no method or namespace '{target}'" + (f"; did you mean: {', '.join(close)}" if close else ""))
     spaces = {}
     for n in methods:
         spaces.setdefault(n.rsplit(".", 1)[0], []).append(n.rsplit(".", 1)[1])
@@ -361,23 +371,41 @@ def candidate_texts(item, fields):
     return {k: v for k, v in values.items() if isinstance(v, str) and (fields is None or k in fields)}
 
 
+def shared_context(notes, fields, ignore):
+    """Field values repeated across most of a batch, such as a common Source: context, not content."""
+    if len(notes) < 3:
+        return set()
+    counts = {}
+    for item in notes:
+        for name, value in candidate_texts(item, fields).items():
+            key = (name, norm_key(value, ignore))
+            counts[key] = counts.get(key, 0) + 1
+    return {key for key, n in counts.items() if key[1] and n * 2 > len(notes)}
+
+
 def cmd_preflight(a):
     data = load_json(a.file)
     notes = data.get("notes", []) if isinstance(data, dict) else data
+    if not isinstance(notes, list):
+        fail("expected notes.createMany params, a list of notes, or a list of terms")
     ignore = set(norm_key(w, set()) for w in (a.ignore or "").split(",") if w.strip())
     fields = set(a.fields.split(",")) if a.fields else None
     report = {i: {"i": i} for i in range(len(notes))}
 
     # 1. Native validation with a strict duplicate policy (exact first field, whole collection).
-    inputs = [n for n in notes if isinstance(n, dict) and "noteType" in n]
-    if inputs and len(inputs) == len(notes) and not a.no_validate:
+    inputs = [i for i, n in enumerate(notes) if isinstance(n, dict) and "noteType" in n]
+    if inputs and not a.no_validate:
+        validated = set(inputs)
+        for i, n in enumerate(notes):
+            if i not in validated and isinstance(n, dict):
+                report[i]["error"] = "no noteType: not validated"
         strict = []
-        for n in notes:
-            n = dict(n)
+        for i in inputs:
+            n = dict(notes[i])
             n.setdefault("duplicates", {"scope": "collection", "acrossNoteTypes": True})
             strict.append(n)
         for item in rpc("notes.validateMany", {"notes": strict})["items"]:
-            row = report[item["index"]]
+            row = report[inputs[item["index"]]]
             if "error" in item:
                 row["error"] = item["error"]
             elif not item["result"]["valid"] or item["result"]["duplicateNoteIds"]:
@@ -400,12 +428,13 @@ def cmd_preflight(a):
             if len(k) >= 4:
                 buckets.setdefault(k[:3], set()).add(k)
 
+    context = shared_context(notes, fields, ignore)
     batch_keys = {}
     for i, item in enumerate(notes):
         matches = []
         for cfield, value in candidate_texts(item, fields).items():
             ck = norm_key(value, ignore)
-            if not ck or len(ck.split()) > a.max_words:
+            if not ck or len(ck.split()) > a.max_words or (cfield, ck) in context:
                 continue
             batch_keys.setdefault(ck, []).append(i)
             found = {ck: "same"}
@@ -439,6 +468,9 @@ def cmd_preflight(a):
             row["term"] = clip(" / ".join(plain(v) for v in candidate_texts(notes[i], fields).values()), 80)
             emit(row)
     print(f"{len(notes)} candidates checked against {total} notes; {len(flagged)} flagged", file=sys.stderr)
+    if context:
+        shared = ", ".join(sorted({name for name, _ in context}))
+        print(f"not compared, same value in most candidates: {shared}", file=sys.stderr)
 
 
 def cmd_notetype(a):
@@ -554,7 +586,7 @@ def main():
             + (f" {json.dumps(details, ensure_ascii=False)}" if details else ""),
             file=sys.stderr,
         )
-        sys.exit(1)
+        sys.exit(EXIT_API)
 
 
 if __name__ == "__main__":

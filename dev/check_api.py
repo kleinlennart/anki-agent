@@ -124,13 +124,24 @@ def python_calls(tree):
                 yield value["method"], value["params"], node.lineno
 
 
+def text_lines(path, text):
+    """(line number, text) to scan: every line of Markdown, only string literals of Python."""
+    if path.suffix != ".py":
+        return list(enumerate(text.splitlines(), 1))
+    out = []
+    for node in ast.walk(ast.parse(text)):
+        if isinstance(node, ast.Constant) and isinstance(node.value, str):
+            out += [(node.lineno + i, line) for i, line in enumerate(node.value.splitlines())]
+    return out
+
+
 def static_check(schema):
     errors, used = [], set()
     files = sorted(p for base in SCAN for p in base.rglob("*") if p.suffix in (".py", ".md") and p.is_file())
     for path in files:
         rel = path.relative_to(ROOT)
         text = path.read_text(encoding="utf-8")
-        for lineno, line in enumerate(text.splitlines(), 1):
+        for lineno, line in sorted(text_lines(path, text)):
             for m in METHOD.findall(line):
                 if m.rsplit(".", 1)[0] in schema.namespaces and m.rsplit(".", 1)[1] not in FILE_EXT:
                     used.add(m)

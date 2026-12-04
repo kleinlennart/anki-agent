@@ -1,6 +1,6 @@
 {
   "name": "anki-agent",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Create, improve and organize Anki cards through the AnkiConnect add-on: duplicate-aware card creation, custom note types and layouts, deck options and study insights. Independent project, not affiliated with AnkiConnect or Anki.",
   "author": {
     "name": "kleinlennart"
