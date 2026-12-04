@@ -5,11 +5,11 @@ These defaults come from spaced-repetition research and practice. User preferenc
 ## Core principles
 
 1. **Understand first, then memorize.** Make cards only for material the user already understands. If the source is unclear, explain it or ask instead of carding it.
-2. **One idea per card.** Each card tests exactly one retrievable fact or relationship. When an answer has "and" in it, split the card.
+2. **One idea per card.** Each card tests one retrievable fact, relationship or short list. Split cards that mix unrelated things.
 3. **Precise prompts with one right answer.** The answer should be the same on every review. Add context cues (`[chemistry]`, `(verb, past tense)`) when a prompt could mean several things.
 4. **Make the learner recall, not recognize.** Ask for production ("What does X cause?") rather than yes/no or "Is X true?". Avoid prompts that give away the answer.
 5. **Short answers.** Aim for a few words. Long answers get skimmed and lead to false confidence.
-6. **No unordered lists or sets.** A card asking for 5 items becomes 5 cards, or a cloze per item with a shared context. Ordered sequences become overlapping cloze cards.
+6. **Lists are fine when they're short.** A card can ask for a list of about 3–5 items. Say how many in the prompt ("the 4 stages of …"). Split a list only when it gets long or the card turns into a leech.
 7. **Several angles for important ideas.** For key concepts, add 2–4 cards from different directions: definition → term, term → example, cause → effect, why it matters.
 8. **Connect to what the user knows.** Use their examples, projects and wording where possible, so cards rely on meaning rather than rote memory.
 9. **Source on every card.** Every card made from a source carries it (paper, page, URL, chapter), not just the cards that cite it: in a Source/Extra field if the note type has one, otherwise in a tag like `source::smith2024`. That way the user can later review, update or delete everything that came from one source.

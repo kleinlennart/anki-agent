@@ -6,7 +6,7 @@ Existing cards carry review history, so changes are tier 3 unless the user asked
 
 - **Leeches:** `find 'tag:leech'`, or by lapses: `count cards -- 'prop:lapses>=4'`, then `find 'prop:lapses>=4' --limit 30`.
 - **Hard cards:** `find 'prop:d>0.8'` (FSRS difficulty) or `find 'prop:ease<2'` (SM-2).
-- **Overloaded cards:** long answers or lists. Use `find '<deck query>'` and judge the field length.
+- **Overloaded cards:** long answers, long lists, or several unrelated facts on one card. Use `find '<deck query>'` and judge the field length.
 - **Recently failed:** `find 'rated:7:1'` (answered Again in the last 7 days).
 
 Use the scheduler from `call collection.get`: `fsrs` or `sm2`.

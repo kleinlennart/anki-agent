@@ -3,7 +3,7 @@
   "owner": {
     "name": "kleinlennart"
   },
-  "description": "Agent skill for creating and maintaining Anki flashcards via AnkiConnect.",
+  "description": "Agent skill for creating and maintaining Anki flashcards via AnkiConnect. Independent project, not affiliated with AnkiConnect or Anki.",
   "plugins": [
     {
       "name": "anki-agent",
